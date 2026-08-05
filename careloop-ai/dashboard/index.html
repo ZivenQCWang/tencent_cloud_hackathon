@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareLoop AI - Caregiver Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1a1a2e;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #f59e0b;
+      --warning-light: #fef3c7;
+      --success: #16a34a;
+      --success-light: #dcfce7;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+      color: white;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { opacity: 0.85; font-size: 0.9rem; margin-top: 0.25rem; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .patient-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .patient-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+    .patient-info h3 { font-size: 1.2rem; font-weight: 700; }
+    .patient-info p { color: var(--muted); font-size: 0.875rem; }
+    .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-critical { background: var(--danger-light); color: var(--danger); }
+    .badge-high { background: var(--warning-light); color: #92400e; }
+    .badge-medium { background: #e0e7ff; color: #3730a3; }
+    .badge-resolved { background: var(--success-light); color: var(--success); }
+    .alert-item { display: flex; align-items: start; gap: 0.75rem; padding: 1rem; border-radius: 8px; margin-bottom: 0.75rem; border-left: 4px solid; }
+    .alert-critical { background: var(--danger-light); border-color: var(--danger); }
+    .alert-high { background: var(--warning-light); border-color: var(--warning); }
+    .alert-medium { background: #e0e7ff; border-color: #6366f1; }
+    .alert-item p { font-size: 0.875rem; flex: 1; }
+    .alert-item button { 
+      padding: 0.4rem 0.8rem; border: none; border-radius: 6px; background: white; 
+      cursor: pointer; font-size: 0.75rem; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+    .alert-item button:hover { background: var(--bg); }
+    .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-label { font-size: 0.875rem; color: var(--muted); }
+    .metric-value { font-weight: 700; font-size: 1rem; }
+    .metric-value.positive { color: var(--success); }
+    .metric-value.negative { color: var(--danger); }
+    .metric-value.neutral { color: var(--warning); }
+    .chart-container { position: relative; height: 220px; margin-top: 0.5rem; }
+    .appointment-box { background: var(--accent-light); border-radius: 8px; padding: 1rem; border: 1px solid #bfdbfe; }
+    .appointment-box h4 { font-size: 0.875rem; color: var(--accent); margin-bottom: 0.5rem; }
+    .appointment-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .btn { padding: 0.5rem 1rem; border-radius: 6px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn:hover { opacity: 0.85; }
+    .summary-box { background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); color: white; border-radius: 12px; padding: 1.5rem; }
+    .summary-box h2 { color: rgba(255,255,255,0.8); font-size: 0.875rem; margin-bottom: 0.75rem; }
+    .summary-box p { font-size: 1rem; line-height: 1.6; }
+    .med-streak { display: flex; gap: 0.35rem; margin-top: 0.75rem; flex-wrap: wrap; }
+    .streak-day { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; }
+    .streak-yes { background: var(--success-light); color: var(--success); }
+    .streak-no { background: var(--danger-light); color: var(--danger); }
+    .streak-unclear { background: var(--warning-light); color: #92400e; }
+    .streak-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.5rem; }
+    .loading { text-align: center; padding: 3rem; color: var(--muted); }
+    .error { text-align: center; padding: 2rem; color: var(--danger); background: var(--danger-light); border-radius: 8px; }
+    .trend-indicator { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; margin-left: 0.5rem; }
+    .trend-down { color: var(--danger); }
+    .trend-up { color: var(--success); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CareLoop AI</h1>
+    <p>Caregiver Dashboard — Daily Cognitive & Behavioral Monitoring</p>
+  </header>
+
+  <div class="container" id="app">
+    <div class="loading">Loading patient data...</div>
+  </div>
+
+  <script>
+    // API endpoint — adjust for your deployment
+    const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001/api' : '/api';
+    
+    async function loadDashboard() {
+      const app = document.getElementById('app');
+      try {
+        const patientsRes = await fetch(`${API_BASE}/patients`);
+        if (!patientsRes.ok) throw new Error('Failed to load patients');
+        const patients = await patientsRes.json();
+        
+        if (patients.length === 0) {
+          app.innerHTML = '<div class="error">No patients found. Run the seed script first.</div>';
+          return;
+        }
+        
+        const patient = patients[0];
+        const detailRes = await fetch(`${API_BASE}/patients/${patient.id}`);
+        if (!detailRes.ok) throw new Error('Failed to load patient details');
+        const data = await detailRes.json();
+        
+        renderDashboard(data, patient);
+      } catch (err) {
+        app.innerHTML = `<div class="error">Error: ${err.message}<br><small>Make sure the API server is running on port 3001</small></div>`;
+      }
+    }
+    
+    function renderDashboard(data, patient) {
+      const { scores, alerts, appointment } = data;
+      const app = document.getElementById('app');
+      
+      const dates = scores.map(s => s.scored_at.slice(5)); // MM-DD
+      const sentimentData = scores.map(s => s.sentiment_score);
+      const memoryData = scores.map(s => s.memory_score);
+      const medData = scores.map(s => s.medication_confirmed);
+      
+      const latest = scores[scores.length - 1];
+      const prev = scores[scores.length - 2];
+      const sentTrend = latest ? (latest.sentiment_score - (prev?.sentiment_score || 0)).toFixed(2) : 0;
+      const memTrend = latest ? (latest.memory_score - (prev?.memory_score || 0)).toFixed(2) : 0;
+      
+      const activeAlerts = alerts.filter(a => !a.resolved);
+      const criticalCount = activeAlerts.filter(a => a.severity === 'critical').length;
+      
+      app.innerHTML = `
+        <div class="grid">
+          <!-- Patient Summary -->
+          <div class="card" style="grid-column: span 2;">
+            <div class="patient-header">
+              <div class="patient-avatar">👤</div>
+              <div class="patient-info">
+                <h3>${patient.name}</h3>
+                <p>Caregiver: ${patient.caregiver_name} · ${patient.timezone}</p>
+                <p style="margin-top:0.25rem;font-size:0.8rem;color:var(--muted);">${patient.baseline_notes}</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Daily Summary -->
+          <div class="summary-box" style="grid-column: span 2;">
+            <h2>Today's Summary (Aug 5)</h2>
+            <p>
+              <strong>Mdm. Tan is showing significant cognitive and behavioral decline over the past 7 days.</strong>
+              Memory score dropped from 0.95 to 0.20. She contradicted her established walking routine, 
+              forgot meals on multiple days, and medication compliance is unclear. Mood has declined into negative territory. 
+              <strong>An appointment has been auto-scheduled for review.</strong>
+            </p>
+          </div>
+          
+          <!-- Mood Trend -->
+          <div class="card">
+            <h2>Mood Trend (7 Days)</h2>
+            <div class="metric-row">
+              <span class="metric-label">Today</span>
+              <span class="metric-value ${latest.sentiment_score >= 0 ? 'positive' : 'negative'}">
+                ${latest.sentiment_score > 0 ? '+' : ''}${latest.sentiment_score}
+                <span class="trend-indicator ${sentTrend < 0 ? 'trend-down' : 'trend-up'}">
+                  ${sentTrend < 0 ? '▼' : '▲'} ${Math.abs(sentTrend)}
+                </span>
+              </span>
+            </div>
+            <div class="chart-container">
+              <canvas id="sentimentChart"></canvas>
+            </div>
+          </div>
+          
+          <!-- Memory Trend -->
+          <div class="card">
+            <h2>Memory Retention Trend</h2>
+            <div class="metric-row">
+              <span class="metric-label">Today</span>
+              <span class="metric-value ${latest.memory_score > 0.6 ? 'positive' : latest.memory_score > 0.3 ? 'neutral' : 'negative'}">
+                ${latest.memory_score}
+                <span class="trend-indicator ${memTrend < 0 ? 'trend-down' : 'trend-up'}">
+                  ${memTrend < 0 ? '▼' : '▲'} ${Math.abs(memTrend)}
+                </span>
+              </span>
+            </div>
+            <div class="chart-container">
+              <canvas id="memoryChart"></canvas>
+            </div>
+          </div>
+          
+          <!-- Medication Streak -->
+          <div class="card">
+            <h2>Medication Compliance</h2>
+            <div class="metric-row">
+              <span class="metric-label">Current Streak</span>
+              <span class="metric-value negative">0 days</span>
+            </div>
+            <div class="med-streak">
+              ${medData.map((m, i) => `
+                <div class="streak-day ${m === 'yes' ? 'streak-yes' : m === 'no' ? 'streak-no' : 'streak-unclear'}" title="${dates[i]}: ${m}">
+                  ${m === 'yes' ? '✓' : m === 'no' ? '✗' : '?'}
+                </div>
+              `).join('')}
+            </div>
+            <div class="streak-label">Jul 30 → Aug 5 (latest right)</div>
+          </div>
+          
+          <!-- Active Alerts -->
+          <div class="card">
+            <h2>Active Alerts ${criticalCount > 0 ? `<span class="badge badge-critical">${criticalCount} Critical</span>` : ''}</h2>
+            ${activeAlerts.length === 0 ? '<p style="color:var(--muted);font-size:0.875rem;">No active alerts. All clear!</p>' : ''}
+            ${activeAlerts.map(alert => `
+              <div class="alert-item alert-${alert.severity}">
+                <span class="badge badge-${alert.severity}">${alert.severity}</span>
+                <p>${alert.detail}</p>
+                <button onclick="resolveAlert('${alert.id}')">Resolve</button>
+              </div>
+            `).join('')}
+          </div>
+          
+          <!-- Appointment -->
+          <div class="card">
+            <h2>Next Appointment</h2>
+            ${appointment ? `
+              <div class="appointment-box">
+                <h4>📅 ${new Date(appointment.scheduled_at).toLocaleString('en-SG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h4>
+                <p><strong>Source:</strong> ${appointment.source === 'auto' ? 'Auto-scheduled by CareLoop' : 'Manually scheduled'}<br>
+                   ${appointment.reason}</p>
+                <button class="btn btn-danger" onclick="cancelAppointment('${appointment.id}')">Cancel / Reschedule</button>
+              </div>
+            ` : '<p style="color:var(--muted);font-size:0.875rem;">No upcoming appointments.</p>'}
+          </div>
+          
+          <!-- Latest Rationale -->
+          <div class="card" style="grid-column: span 2;">
+            <h2>Agent 2 Evaluation — Today's Rationale</h2>
+            <div class="metric-row">
+              <span class="metric-label">Sentiment</span>
+              <span class="metric-value ${latest.sentiment_score >= 0 ? 'positive' : 'negative'}">${latest.sentiment_rationale}</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Memory</span>
+              <span class="metric-value ${latest.memory_score > 0.3 ? 'positive' : 'negative'}">${latest.memory_rationale}</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Medication</span>
+              <span class="metric-value ${latest.medication_confirmed === 'yes' ? 'positive' : latest.medication_confirmed === 'no' ? 'negative' : 'neutral'}">${latest.medication_rationale}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Render charts
+      renderChart('sentimentChart', dates, sentimentData, 'Mood Score', latest.sentiment_score >= 0 ? '#16a34a' : '#dc2626');
+      renderChart('memoryChart', dates, memoryData, 'Memory Score', '#2563eb');
+    }
+    
+    function renderChart(canvasId, labels, data, label, color) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label,
+            data,
+            borderColor: color,
+            backgroundColor: color + '20',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointBackgroundColor: color,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { min: -1, max: 1, grid: { color: '#f0f0f0' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+    
+    async function resolveAlert(alertId) {
+      try {
+        const res = await fetch(`${API_BASE}/alerts/${alertId}/resolve`, { method: 'POST' });
+        if (res.ok) {
+          loadDashboard(); // Refresh
+        } else {
+          alert('Failed to resolve alert');
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+    
+    async function cancelAppointment(apptId) {
+      if (!confirm('Cancel this appointment? You can reschedule manually afterward.')) return;
+      try {
+        const res = await fetch(`${API_BASE}/appointments/${apptId}/cancel`, { 
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'Cancelled by caregiver via dashboard' })
+        });
+        if (res.ok) {
+          loadDashboard(); // Refresh
+        } else {
+          alert('Failed to cancel appointment');
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+    
+    // Load on startup
+    loadDashboard();
+  </script>
+</body>
+</html>

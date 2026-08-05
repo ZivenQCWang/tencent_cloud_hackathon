@@ -1,0 +1,19 @@
+{
+  "name": "careloop-ai",
+  "version": "1.0.0",
+  "description": "CareLoop AI - Multi-agent dementia & chronic-disease co-pilot for elderly care",
+  "type": "module",
+  "scripts": {
+    "db:init": "cd database && python seed.py",
+    "api:start": "node orchestration/api-server.js",
+    "dashboard:build": "cd dashboard && npm run build",
+    "demo": "node orchestration/demo-run.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.0",
+    "sqlite3": "^5.1.7",
+    "tencentcloud-sdk-nodejs": "^4.1.286",
+    "uuid": "^9.0.1"
+  }
+}
